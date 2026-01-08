@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Boss Fight Tracker</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: url("Death-timer.jpg") no-repeat center fixed;
+      Background-size: cover;
+      color: #eee;
+      text-align: center;
+      padding: 20px;
+    }
+
+    h1 {
+      margin-bottom: 20px;
+    }
+
+    .counter, .timer {
+      font-size: 2rem;
+      margin: 20px 0;
+    }
+
+    button {
+      margin: 5px;
+      padding: 10px 20px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #444;
+      color: #fff;
+    }
+
+    button:hover {
+      background: #666;
+    }
+
+    .history {
+      margin-top: 20px;
+      text-align: left;
+      max-width: 400px;
+      margin-left: auto;
+      margin-right: auto;
+      background: #222;
+      padding: 10px;
+      border-radius: 8px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .history h3 {
+      margin: 10px 0;
+      font-size: 1.2rem;
+      color: #ccc;
+    }
+
+    .history div {
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>Boss Fight Tracker</h1>
+
+  <audio id="theme" loop>
+    <source src="boss.mp3" type="audio/mpeg">
+  </audio>
+
+  <button onclick="document.getElementById('theme').play()">
+  🎵 Start Music
+  </button>
+
+
+  <div class="counter">Deaths: <span id="deaths">0</span></div>
+  <div class="timer">
+    Time: <span id="time">0:00</span><br>
+    Best: <span id="best">—</span>
+  </div>
+
+  <div>
+    <button onclick="addDeath()">+ Death</button>
+    <button onclick="resetDeath()">Reset Deaths</button>
+  </div>
+  <div>
+    <button onclick="startTimer()">Start Timer</button>
+    <button onclick="stopTimer()">Stop & Save Run</button>
+    <button onclick="resetTimer()">Reset Timer</button>
+  </div>
+
+  <!-- History panels -->
+  <div class="history">
+    <h3>Death History</h3>
+    <div id="deathHistory">No deaths yet.</div>
+  </div>
+
+  <div class="history">
+    <h3>Run History</h3>
+    <div id="runHistory">No runs yet.</div>
+  </div>
+
+  <script>
+    let deaths = 0;
+    let deathHistory = [];
+
+    let timer = 0; // seconds
+    let interval = null;
+    let runHistory = [];
+    let bestTime = null;
+
+    function addDeath() {
+      deaths++;
+      document.getElementById("deaths").textContent = deaths;
+      const entry = new Date().toLocaleTimeString();
+      deathHistory.push(entry);
+      updateDeathHistory();
+    }
+
+    function resetDeath() {
+      deaths = 0;
+      deathHistory = [];
+      document.getElementById("deaths").textContent = deaths;
+      updateDeathHistory();
+    }
+
+    function updateDeathHistory() {
+      const container = document.getElementById("deathHistory");
+      container.innerHTML = deathHistory.length
+        ? deathHistory.map((d, i) => `<div>#${i+1} — ${d}</div>`).join("")
+        : "No deaths yet.";
+    }
+
+    function startTimer() {
+      if (interval) return; // prevent multiple intervals
+      interval = setInterval(() => {
+        timer++;
+        updateTimerDisplay();
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (!interval && timer === 0) return; // nothing to save
+      clearInterval(interval);
+      interval = null;
+
+      // Save run
+      runHistory.push({ 
+        duration: timer, 
+        when: new Date().toLocaleTimeString() 
+      });
+
+      // Update best time
+      if (bestTime === null || timer < bestTime) {
+        bestTime = timer;
+        document.getElementById("best").textContent = formatTime(bestTime);
+      }
+
+      updateRunHistory();
+    }
+
+    function resetTimer() {
+      clearInterval(interval);
+      interval = null;
+      timer = 0;
+      updateTimerDisplay();
+    }
+
+    function updateTimerDisplay() {
+      document.getElementById("time").textContent = formatTime(timer);
+    }
+
+    function updateRunHistory() {
+      const container = document.getElementById("runHistory");
+      container.innerHTML = runHistory.length
+        ? runHistory.map((r, i) => 
+            `<div>Run #${i+1} — ${formatTime(r.duration)} (at ${r.when})</div>`
+          ).join("")
+        : "No runs yet.";
+    }
+
+    function formatTime(sec) {
+      const minutes = Math.floor(sec / 60);
+      const seconds = sec % 60;
+      return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    }
+  </script>
+</body>
+</html>
